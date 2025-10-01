@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FORGE NFT - Interface Hub</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            min-height: 100vh;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 800px;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 4em;
+            background: linear-gradient(135deg, #00ff00 0%, #00aa00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .subtitle {
+            font-size: 1.5em;
+            color: #888;
+            margin-bottom: 50px;
+        }
+
+        .interface-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+
+        .interface-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 40px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+            cursor: pointer;
+            text-decoration: none;
+            color: white;
+        }
+
+        .interface-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0, 255, 0, 0.2);
+            border-color: rgba(0, 255, 0, 0.3);
+        }
+
+        .card-icon {
+            font-size: 3em;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #00ff00 0%, #00aa00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .card-description {
+            color: #ccc;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .card-features {
+            list-style: none;
+            text-align: left;
+        }
+
+        .card-features li {
+            color: #00ff00;
+            margin: 8px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .card-features li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #00ff00;
+            font-weight: bold;
+        }
+
+        .stats {
+            background: rgba(0, 255, 0, 0.05);
+            border: 2px solid rgba(0, 255, 0, 0.3);
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 50px;
+        }
+
+        .stats-title {
+            color: #00ff00;
+            font-size: 1.3em;
+            margin-bottom: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #00ff00;
+        }
+
+        .stat-label {
+            color: #888;
+            margin-top: 5px;
+        }
+
+        .network-info {
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+        .network-info h4 {
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .interface-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .logo {
+                font-size: 3em;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🔥 FORGE NFT</div>
+        <div class="subtitle">Professional NFT Management Interface</div>
+
+        <div class="interface-grid">
+            <a href="/admin.html" class="interface-card">
+                <div class="card-icon">⚙️</div>
+                <div class="card-title">Admin Interface</div>
+                <div class="card-description">
+                    Complete contract management for FORGE NFT owners
+                </div>
+                <ul class="card-features">
+                    <li>Bulk minting (1-50 NFTs)</li>
+                    <li>Ownership transfer</li>
+                    <li>Contract switching</li>
+                    <li>Real-time stats</li>
+                    <li>Gas optimization</li>
+                </ul>
+            </a>
+
+            <a href="/portfolio.html" class="interface-card">
+                <div class="card-icon">🖼️</div>
+                <div class="card-title">Portfolio Viewer</div>
+                <div class="card-description">
+                    Beautiful NFT gallery with progressive loading
+                </div>
+                <ul class="card-features">
+                    <li>Real IPFS images</li>
+                    <li>Progressive loading</li>
+                    <li>Pagination (20 per page)</li>
+                    <li>Portfolio statistics</li>
+                    <li>Mobile responsive</li>
+                </ul>
+            </a>
+        </div>
+
+        <div class="stats">
+            <div class="stats-title">📊 FORGE NFT Stats</div>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value">640+</div>
+                    <div class="stat-label">NFTs Minted</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">PulseChain</div>
+                    <div class="stat-label">Network</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">ERC-721</div>
+                    <div class="stat-label">Standard</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">Live</div>
+                    <div class="stat-label">Status</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="network-info">
+            <h4>🌐 Network Information</h4>
+            <p><strong>Contract:</strong> 0x8F520Ea91432eFEABcd99E5d3FeD1759E5812A74</p>
+            <p><strong>Network:</strong> PulseChain (Chain ID: 369)</p>
+            <p><strong>Explorer:</strong> <a href="https://otter.pulsechain.com/address/0x8F520Ea91432eFEABcd99E5d3FeD1759E5812A74" target="_blank" style="color: #00ff00;">View on PulseScan</a></p>
+        </div>
+    </div>
+</body>
+</html>

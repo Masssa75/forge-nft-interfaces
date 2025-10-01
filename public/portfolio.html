@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced NFT Portfolio Viewer</title>
+    <script src="https://unpkg.com/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #fff 0%, #e0e0e0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .search-container {
+            max-width: 800px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .search-box {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .wallet-input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+
+        .wallet-input:focus {
+            outline: none;
+            border-color: #fff;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+
+        .wallet-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .quick-buttons {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .quick-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .status {
+            text-align: center;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .portfolio-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .stat-label {
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 5px;
+            font-size: 0.9em;
+        }
+
+        .nft-gallery {
+            max-width: 1400px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .gallery-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .nft-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .nft-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .nft-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .nft-image {
+            width: 100%;
+            height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nft-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 0;
+        }
+
+        .image-loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9em;
+        }
+
+        .forge-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            position: relative;
+        }
+
+        .forge-icon {
+            font-size: 4em;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        .forge-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 5px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+
+        .forge-token-id {
+            font-size: 2.2em;
+            font-weight: bold;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
+        }
+
+        .nft-info {
+            padding: 20px;
+        }
+
+        .nft-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .nft-details {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9em;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+
+        .nft-meta {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .nft-tag {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            display: inline-block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .success {
+            color: #51cf66;
+            background: rgba(81, 207, 102, 0.1);
+            border: 1px solid rgba(81, 207, 102, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .collection-section {
+            margin-bottom: 40px;
+        }
+
+        .collection-header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .collection-name {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .collection-count {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 30px 0;
+        }
+
+        .page-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .page-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .page-btn.active {
+            background: rgba(255, 255, 255, 0.4);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+
+        @media (max-width: 768px) {
+            .nft-grid {
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+                gap: 20px;
+            }
+
+            .quick-buttons {
+                flex-direction: column;
+            }
+
+            .portfolio-stats {
+                grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🖼️ Enhanced NFT Portfolio</h1>
+        <p>Discover and showcase your NFT collection on PulseChain</p>
+    </div>
+
+    <div class="search-container">
+        <div class="search-box">
+            <input
+                type="text"
+                class="wallet-input"
+                id="walletAddress"
+                placeholder="Enter wallet address (0x...) or connect your wallet"
+            >
+
+            <div class="quick-buttons">
+                <button class="quick-btn" onclick="connectWallet()">🔗 Connect My Wallet</button>
+                <button class="quick-btn" onclick="loadExample('owner')">👑 Load Owner Wallet (640 NFTs!)</button>
+                <button class="quick-btn" onclick="loadExample('demo')">🎨 Demo Wallet</button>
+                <button class="quick-btn" onclick="clearResults()">🗑️ Clear</button>
+            </div>
+
+            <button class="btn" onclick="loadPortfolio()" id="loadBtn">
+                🔍 Load NFT Portfolio
+            </button>
+        </div>
+    </div>
+
+    <div id="statusArea"></div>
+
+    <div class="portfolio-stats" id="statsArea" style="display: none;">
+        <div class="stat-card">
+            <div class="stat-value" id="totalNFTs">0</div>
+            <div class="stat-label">Total NFTs</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="totalCollections">0</div>
+            <div class="stat-label">Collections</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="forgeNFTs">0</div>
+            <div class="stat-label">FORGE NFTs</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="walletBalance">0</div>
+            <div class="stat-label">PLS Balance</div>
+        </div>
+    </div>
+
+    <div class="nft-gallery" id="galleryArea" style="display: none;">
+        <div class="gallery-header">
+            <h2>🎨 NFT Collection</h2>
+            <p id="walletInfo"></p>
+        </div>
+        <div id="nftContent"></div>
+        <div class="pagination" id="paginationArea"></div>
+    </div>
+
+    <script>
+        const PULSECHAIN_RPC = 'https://rpc.pulsechain.com';
+        const FORGE_CONTRACT = '0x8F520Ea91432eFEABcd99E5d3FeD1759E5812A74';
+        const OWNER_ADDRESS = '0xa5baE96D29E02a8A8b772ce5eC4fb50f02398B2C';
+
+        let provider = null;
+        let currentWallet = null;
+        let allNFTs = [];
+        let currentPage = 1;
+        const NFTs_PER_PAGE = 20;
+
+        // Gradient colors for FORGE NFTs
+        const FORGE_GRADIENTS = [
+            'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+            'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+            'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+            'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+            'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
+            'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)',
+            'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)',
+            'linear-gradient(135deg, #ff6b6b 0%, #feca57 100%)',
+            'linear-gradient(135deg, #a8e6cf 0%, #88d8c0 100%)'
+        ];
+
+        // Initialize provider
+        async function initProvider() {
+            if (!provider) {
+                provider = new ethers.providers.JsonRpcProvider(PULSECHAIN_RPC);
+            }
+            return provider;
+        }
+
+        function showStatus(message, type = 'info') {
+            const statusArea = document.getElementById('statusArea');
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'status';
+            statusArea.innerHTML = `<div class="${className}">${message}</div>`;
+        }
+
+        function showLoading(message = 'Loading NFTs...') {
+            const statusArea = document.getElementById('statusArea');
+            statusArea.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <div>${message}</div>
+                </div>
+            `;
+        }
+
+        async function connectWallet() {
+            try {
+                if (!window.ethereum) {
+                    throw new Error('MetaMask not found! Please install MetaMask.');
+                }
+
+                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                const address = accounts[0];
+
+                document.getElementById('walletAddress').value = address;
+                showStatus(`✅ Connected: ${address}`, 'success');
+
+            } catch (error) {
+                showStatus(`❌ Connection failed: ${error.message}`, 'error');
+            }
+        }
+
+        function loadExample(type) {
+            if (type === 'owner') {
+                document.getElementById('walletAddress').value = OWNER_ADDRESS;
+            } else if (type === 'demo') {
+                document.getElementById('walletAddress').value = '0x742d35Cc6634C0532925a3b8D186Ad8fd03f3e5B';
+            }
+        }
+
+        function clearResults() {
+            document.getElementById('walletAddress').value = '';
+            document.getElementById('statusArea').innerHTML = '';
+            document.getElementById('statsArea').style.display = 'none';
+            document.getElementById('galleryArea').style.display = 'none';
+            allNFTs = [];
+            currentPage = 1;
+        }
+
+        async function loadPortfolio() {
+            const address = document.getElementById('walletAddress').value.trim();
+
+            if (!address) {
+                showStatus('❌ Please enter a wallet address', 'error');
+                return;
+            }
+
+            if (!ethers.utils.isAddress(address)) {
+                showStatus('❌ Invalid wallet address format', 'error');
+                return;
+            }
+
+            currentWallet = address;
+            showLoading('Scanning wallet for NFTs...');
+
+            try {
+                await initProvider();
+
+                // Get wallet balance
+                const balance = await provider.getBalance(address);
+                const plsBalance = parseFloat(ethers.utils.formatEther(balance)).toFixed(4);
+
+                // Get FORGE NFTs
+                const forgeNFTs = await getForgeNFTs(address);
+                allNFTs = forgeNFTs;
+
+                // Calculate stats
+                const totalNFTs = forgeNFTs.length;
+                const totalCollections = totalNFTs > 0 ? 1 : 0;
+
+                // Update stats
+                document.getElementById('totalNFTs').textContent = totalNFTs;
+                document.getElementById('totalCollections').textContent = totalCollections;
+                document.getElementById('forgeNFTs').textContent = forgeNFTs.length;
+                document.getElementById('walletBalance').textContent = plsBalance;
+                document.getElementById('statsArea').style.display = 'grid';
+
+                // Display NFTs with pagination
+                displayNFTsPaginated(address);
+
+                if (totalNFTs === 0) {
+                    showStatus('🔍 No NFTs found in this wallet', 'info');
+                } else {
+                    showStatus(`✅ Found ${totalNFTs} FORGE NFTs! Displaying ${Math.min(NFTs_PER_PAGE, totalNFTs)} per page.`, 'success');
+                }
+
+            } catch (error) {
+                showStatus(`❌ Error loading portfolio: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        async function getForgeNFTs(walletAddress) {
+            try {
+                const abi = [
+                    'function balanceOf(address owner) view returns (uint256)',
+                    'function tokenOfOwnerByIndex(address owner, uint256 index) view returns (uint256)',
+                    'function tokenURI(uint256 tokenId) view returns (string)',
+                    'function name() view returns (string)',
+                    'function symbol() view returns (string)'
+                ];
+
+                const contract = new ethers.Contract(FORGE_CONTRACT, abi, provider);
+
+                // Get balance
+                const balance = await contract.balanceOf(walletAddress);
+                const nftCount = balance.toNumber();
+
+                if (nftCount === 0) {
+                    return [];
+                }
+
+                showLoading(`Found ${nftCount} FORGE NFTs! Loading token IDs...`);
+
+                // Get all token IDs
+                const tokenPromises = [];
+                for (let i = 0; i < nftCount; i++) {
+                    tokenPromises.push(contract.tokenOfOwnerByIndex(walletAddress, i));
+                }
+
+                const tokenIds = await Promise.all(tokenPromises);
+
+                // Sort token IDs numerically
+                tokenIds.sort((a, b) => a.toNumber() - b.toNumber());
+
+                // Start progressive loading - show NFTs immediately as they load
+                showLoading(`Loading metadata for ${nftCount} NFTs...`);
+
+                // Initialize with basic NFT data (no metadata yet)
+                const nfts = tokenIds.map(tokenId => ({
+                    tokenId: tokenId.toString(),
+                    tokenURI: '',
+                    metadata: null,
+                    contractAddress: FORGE_CONTRACT,
+                    imageUrl: null,
+                    name: `FORGE NFT #${tokenId}`,
+                    description: 'Unique FORGE NFT minted on PulseChain',
+                    loaded: false
+                }));
+
+                // Start progressive metadata loading in background
+                setTimeout(() => {
+                    loadMetadataProgressively(contract, nfts, walletAddress);
+                }, 100);
+
+                return nfts;
+
+            } catch (error) {
+                console.error('Error getting FORGE NFTs:', error);
+                return [];
+            }
+        }
+
+        async function fetchMetadata(tokenURI) {
+            if (!tokenURI) return null;
+
+            try {
+                // Convert IPFS URL if needed
+                let metadataUrl = tokenURI;
+                if (tokenURI.startsWith('ipfs://')) {
+                    metadataUrl = tokenURI.replace('ipfs://', 'https://ipfs.io/ipfs/');
+                }
+
+                console.log('Fetching metadata from:', metadataUrl);
+
+                const response = await fetch(metadataUrl);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const metadata = await response.json();
+
+                // Convert image URL if needed
+                if (metadata.image && metadata.image.startsWith('ipfs://')) {
+                    metadata.image = metadata.image.replace('ipfs://', 'https://ipfs.io/ipfs/');
+                }
+
+                return metadata;
+            } catch (error) {
+                console.error('Error fetching metadata:', error);
+                return null;
+            }
+        }
+
+        async function loadMetadataProgressively(contract, nfts, walletAddress) {
+            const batchSize = 5; // Smaller batches for faster initial results
+            let loadedCount = 0;
+
+            for (let i = 0; i < nfts.length; i += batchSize) {
+                const batch = nfts.slice(i, i + batchSize);
+
+                // Load metadata for this batch
+                const batchPromises = batch.map(async nft => {
+                    try {
+                        const tokenURI = await contract.tokenURI(nft.tokenId);
+                        const metadata = await fetchMetadata(tokenURI);
+
+                        // Update the NFT object
+                        nft.tokenURI = tokenURI;
+                        nft.metadata = metadata;
+                        nft.imageUrl = metadata?.image || null;
+                        nft.name = metadata?.name || `FORGE NFT #${nft.tokenId}`;
+                        nft.description = metadata?.description || 'Unique FORGE NFT minted on PulseChain';
+                        nft.loaded = true;
+
+                        return nft;
+                    } catch (error) {
+                        console.error(`Error loading metadata for token ${nft.tokenId}:`, error);
+                        nft.loaded = true; // Mark as loaded even if failed
+                        return nft;
+                    }
+                });
+
+                await Promise.all(batchPromises);
+                loadedCount += batch.length;
+
+                // Update the display immediately after each batch
+                displayNFTsPaginated(walletAddress);
+
+                // Update progress
+                showLoading(`Loading metadata... ${loadedCount}/${nfts.length} complete`);
+
+                // Small delay to prevent UI blocking
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+
+            // All done!
+            showStatus(`✅ Loaded ${nfts.length} FORGE NFTs with full metadata!`, 'success');
+        }
+
+        function displayNFTsPaginated(walletAddress) {
+            const galleryArea = document.getElementById('galleryArea');
+            const nftContent = document.getElementById('nftContent');
+            const walletInfo = document.getElementById('walletInfo');
+            const paginationArea = document.getElementById('paginationArea');
+
+            walletInfo.textContent = `Wallet: ${walletAddress}`;
+
+            // Calculate pagination
+            const totalPages = Math.ceil(allNFTs.length / NFTs_PER_PAGE);
+            const startIndex = (currentPage - 1) * NFTs_PER_PAGE;
+            const endIndex = Math.min(startIndex + NFTs_PER_PAGE, allNFTs.length);
+            const pageNFTs = allNFTs.slice(startIndex, endIndex);
+
+            // Generate NFT cards
+            let html = `
+                <div class="collection-section">
+                    <div class="collection-header">
+                        <div class="collection-name">🔥 FORGE NFT Collection</div>
+                        <div class="collection-count">${allNFTs.length} NFTs (Page ${currentPage} of ${totalPages})</div>
+                    </div>
+                    <div class="nft-grid">
+            `;
+
+            pageNFTs.forEach(nft => {
+                const gradientIndex = parseInt(nft.tokenId) % FORGE_GRADIENTS.length;
+                const gradient = FORGE_GRADIENTS[gradientIndex];
+
+                // Generate image HTML - handle loading states
+                let imageHTML;
+                if (nft.imageUrl && nft.loaded) {
+                    // NFT has loaded metadata and has an image URL
+                    imageHTML = `
+                        <div class="image-loading">Loading image...</div>
+                        <img src="${nft.imageUrl}"
+                             alt="${nft.name}"
+                             style="display: none;"
+                             onerror="this.style.display='none'; this.parentElement.querySelector('.forge-placeholder').style.display='flex'; this.parentElement.querySelector('.image-loading').style.display='none';"
+                             onload="this.style.display='block'; this.parentElement.querySelector('.forge-placeholder').style.display='none'; this.parentElement.querySelector('.image-loading').style.display='none';">
+                        <div class="forge-placeholder" style="display: none;">
+                            <div class="forge-icon">🔥</div>
+                            <div class="forge-title">FORGE</div>
+                            <div class="forge-token-id">#${nft.tokenId}</div>
+                        </div>
+                    `;
+                } else if (nft.loaded) {
+                    // NFT has loaded but no image URL (use placeholder)
+                    imageHTML = `
+                        <div class="forge-placeholder">
+                            <div class="forge-icon">🔥</div>
+                            <div class="forge-title">FORGE</div>
+                            <div class="forge-token-id">#${nft.tokenId}</div>
+                        </div>
+                    `;
+                } else {
+                    // NFT metadata still loading
+                    imageHTML = `
+                        <div class="forge-placeholder">
+                            <div class="image-loading">Loading metadata...</div>
+                            <div class="forge-icon">🔥</div>
+                            <div class="forge-title">FORGE</div>
+                            <div class="forge-token-id">#${nft.tokenId}</div>
+                        </div>
+                    `;
+                }
+
+                html += `
+                    <div class="nft-card" onclick="openNFTDetails('${nft.contractAddress}', '${nft.tokenId}')">
+                        <div class="nft-image" style="background: ${gradient};">
+                            ${imageHTML}
+                        </div>
+                        <div class="nft-info">
+                            <div class="nft-title">${nft.name}</div>
+                            <div class="nft-details">${nft.description}</div>
+                            <div class="nft-meta">
+                                <div class="nft-tag">Token ID: ${nft.tokenId}</div>
+                                <div class="nft-tag">🔥 FORGE</div>
+                                ${nft.loaded
+                                    ? (nft.imageUrl ? '<div class="nft-tag">📷 Image</div>' : '<div class="nft-tag">🎨 Placeholder</div>')
+                                    : '<div class="nft-tag">⏳ Loading...</div>'
+                                }
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+
+            // Generate pagination
+            let paginationHTML = '';
+            if (totalPages > 1) {
+                paginationHTML = '<div class="pagination">';
+
+                // Previous button
+                if (currentPage > 1) {
+                    paginationHTML += `<button class="page-btn" onclick="changePage(${currentPage - 1})">← Previous</button>`;
+                }
+
+                // Page numbers
+                for (let i = 1; i <= totalPages; i++) {
+                    if (i === currentPage) {
+                        paginationHTML += `<button class="page-btn active">${i}</button>`;
+                    } else if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 2) {
+                        paginationHTML += `<button class="page-btn" onclick="changePage(${i})">${i}</button>`;
+                    } else if (i === currentPage - 3 || i === currentPage + 3) {
+                        paginationHTML += `<span class="page-btn">...</span>`;
+                    }
+                }
+
+                // Next button
+                if (currentPage < totalPages) {
+                    paginationHTML += `<button class="page-btn" onclick="changePage(${currentPage + 1})">Next →</button>`;
+                }
+
+                paginationHTML += '</div>';
+            }
+
+            nftContent.innerHTML = html;
+            paginationArea.innerHTML = paginationHTML;
+            galleryArea.style.display = 'block';
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            displayNFTsPaginated(currentWallet);
+
+            // Scroll to top of gallery
+            document.getElementById('galleryArea').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function openNFTDetails(contractAddress, tokenId) {
+            const url = `https://otter.pulsechain.com/token/${contractAddress}?a=${currentWallet}#inventory`;
+            window.open(url, '_blank');
+        }
+
+        // Auto-load if wallet address is in URL
+        window.addEventListener('load', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const wallet = urlParams.get('wallet');
+            if (wallet) {
+                document.getElementById('walletAddress').value = wallet;
+                loadPortfolio();
+            }
+        });
+    </script>
+</body>
+</html>

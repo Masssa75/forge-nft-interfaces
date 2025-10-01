@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FORGE NFT Admin Interface</title>
+    <script src="https://unpkg.com/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 40px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        h1 {
+            text-align: center;
+            background: linear-gradient(135deg, #00ff00 0%, #00aa00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        .success-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #00ff00 0%, #00aa00 100%);
+            color: black;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            text-align: center;
+            margin: 10px auto;
+        }
+        .section {
+            background: rgba(0, 255, 0, 0.05);
+            border: 2px solid rgba(0, 255, 0, 0.3);
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+        .section h3 {
+            color: #00ff00;
+            margin-top: 0;
+            border-bottom: 2px solid rgba(0, 255, 0, 0.3);
+            padding-bottom: 10px;
+        }
+        .btn {
+            background: linear-gradient(135deg, #00ff00 0%, #00aa00 100%);
+            color: black;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 10px 0;
+            width: 100%;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 255, 0, 0.4);
+        }
+        .btn:disabled {
+            background: #444;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #ff3333 0%, #cc0000 100%);
+        }
+        .btn-warning {
+            background: linear-gradient(135deg, #ffaa00 0%, #ff6600 100%);
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(0, 255, 0, 0.3);
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #00ff00;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+        }
+        .output {
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(0, 255, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: rgba(0, 255, 0, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(0, 255, 0, 0.3);
+        }
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #00ff00;
+        }
+        .stat-label {
+            font-size: 0.9em;
+            color: #888;
+            margin-top: 5px;
+        }
+        .warning-box {
+            background: rgba(255, 100, 0, 0.1);
+            border: 2px solid rgba(255, 100, 0, 0.5);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .success { color: #00ff00; }
+        .error { color: #ff3333; }
+        .warning { color: #ffaa00; }
+        .info { color: #00aaff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔥 FORGE NFT ADMIN</h1>
+        <div style="text-align: center;">
+            <span class="success-badge">✅ OWNER INTERFACE</span>
+        </div>
+
+        <!-- Connection Status -->
+        <div class="section">
+            <h3>📡 Connection Status</h3>
+            <div id="status">Ready to connect...</div>
+            <div id="accountInfo" style="margin: 10px 0;"></div>
+            <button class="btn" onclick="connect()">🔌 CONNECT TO PULSECHAIN</button>
+        </div>
+
+        <!-- Contract Selection -->
+        <div class="section" id="contractSelection" style="display: none;">
+            <h3>🎯 Contract Selection</h3>
+            <label>Choose contract to interact with:</label>
+            <select id="contractSelector" onchange="switchContract()">
+                <option value="0x8F520Ea91432eFEABcd99E5d3FeD1759E5812A74">🔥 FORGE (Production - 640 NFTs)</option>
+                <option value="0x7cd40a636d959f18d4796a9c2806494585bbd463">🧪 TestFORGE (Safe Testing)</option>
+                <option value="custom">⚙️ Custom Address...</option>
+            </select>
+
+            <div id="customAddressInput" style="display: none;">
+                <label>Custom contract address:</label>
+                <input type="text" id="customAddress" placeholder="0x...">
+                <button class="btn btn-warning" onclick="setCustomContract()">🔗 Connect to Custom Contract</button>
+            </div>
+
+            <div id="currentContract" class="output" style="margin-top: 15px;">
+                <strong>Current Contract:</strong> <span id="currentContractInfo">None selected</span>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats" id="stats" style="display: none;">
+            <div class="stat-card">
+                <div class="stat-value" id="totalSupply">-</div>
+                <div class="stat-label">Total Minted</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="ownerBalance">-</div>
+                <div class="stat-label">Your NFTs</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="gasPrice">-</div>
+                <div class="stat-label">Gas Price (Gwei)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="plsBalance">-</div>
+                <div class="stat-label">PLS Balance</div>
+            </div>
+        </div>
+
+        <!-- Contract Ownership Status -->
+        <div class="section" id="ownershipStatusSection" style="display: none;">
+            <h3>👑 Contract Ownership Status</h3>
+            <p style="color: #888;">Check who currently owns the contract</p>
+
+            <button class="btn btn-warning" onclick="checkCurrentOwner()">🔍 CHECK CURRENT OWNER</button>
+
+            <div id="ownershipStatusOutput" class="output" style="display: none;"></div>
+        </div>
+
+        <!-- Bulk Mint Section -->
+        <div class="section" id="bulkMintSection" style="display: none;">
+            <h3>🎁 Bulk Mint NFTs (Owner Only)</h3>
+            <p style="color: #888;">Mint multiple NFTs at once. Maximum 50 per transaction.</p>
+
+            <label>Number of NFTs to mint:</label>
+            <input type="number" id="bulkAmount" placeholder="Enter amount (1-50)" value="10" min="1" max="50">
+
+            <label>Mint to address (optional, defaults to your address):</label>
+            <input type="text" id="mintToAddress" placeholder="0x... (leave blank for self)">
+
+            <button class="btn" onclick="bulkMint()">🚀 BULK MINT NFTS</button>
+
+            <div id="bulkMintOutput" class="output" style="display: none;"></div>
+        </div>
+
+        <!-- Transfer Ownership Section -->
+        <div class="section" id="ownershipSection" style="display: none;">
+            <h3>👑 Transfer Contract Ownership</h3>
+
+            <div class="warning-box">
+                <strong>⚠️ EXTREME CAUTION:</strong> This permanently transfers ownership of the entire contract!
+                <br>• You will lose all owner privileges
+                <br>• The new owner gets full control
+                <br>• This action CANNOT be undone
+            </div>
+
+            <label>New Owner Address:</label>
+            <input type="text" id="newOwnerAddress" placeholder="0x... (double-check this address!)">
+
+            <label>Confirmation (type "TRANSFER"):</label>
+            <input type="text" id="confirmTransfer" placeholder="Type TRANSFER to confirm">
+
+            <button class="btn btn-danger" onclick="transferOwnership()">⚠️ TRANSFER OWNERSHIP</button>
+
+            <div id="ownershipOutput" class="output" style="display: none;"></div>
+        </div>
+
+        <!-- Additional Admin Functions -->
+        <div class="section" id="adminSection" style="display: none;">
+            <h3>⚙️ Admin Functions</h3>
+
+            <div style="margin: 20px 0;">
+                <h4>Sale Management</h4>
+                <button class="btn" onclick="startPublicSale()">▶️ Start Public Sale</button>
+                <button class="btn btn-warning" onclick="pausePublicSale()">⏸️ Pause Public Sale</button>
+            </div>
+
+            <div style="margin: 20px 0;">
+                <h4>Withdraw Funds</h4>
+                <input type="number" id="withdrawAmount" placeholder="Amount in PLS" step="0.01">
+                <button class="btn" onclick="withdrawFunds()">💰 Withdraw Contract Funds</button>
+            </div>
+
+            <div style="margin: 20px 0;">
+                <h4>Quick Actions</h4>
+                <button class="btn" onclick="checkContractBalance()">💎 Check Contract Balance</button>
+                <button class="btn" onclick="getSaleStatus()">📊 Get Sale Status</button>
+            </div>
+
+            <div id="adminOutput" class="output" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        let CONTRACT_ADDRESS = '0x8F520Ea91432eFEABcd99E5d3FeD1759E5812A74'; // Default to production FORGE
+        const OWNER_ADDRESS = '0xa5baE96D29E02a8A8b772ce5eC4fb50f02398B2C';
+        const PULSECHAIN_RPC = 'https://rpc.pulsechain.com';
+
+        let provider = null;
+        let signer = null;
+        let contract = null;
+        let userAddress = null;
+        let isOwner = false;
+
+        function log(elementId, message, color = 'white') {
+            const output = document.getElementById(elementId);
+            if (output) {
+                output.style.display = 'block';
+                const timestamp = new Date().toLocaleTimeString();
+                output.innerHTML += `<span style="color: ${color}">[${timestamp}] ${message}</span>\n`;
+                output.scrollTop = output.scrollHeight;
+            }
+            console.log(message);
+        }
+
+        async function connect() {
+            try {
+                document.getElementById('status').innerHTML = '<span class="warning">Connecting...</span>';
+
+                if (!window.ethereum) {
+                    throw new Error('MetaMask not found!');
+                }
+
+                // Request accounts
+                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                userAddress = accounts[0];
+
+                // Try to switch to PulseChain
+                try {
+                    await window.ethereum.request({
+                        method: 'wallet_addEthereumChain',
+                        params: [{
+                            chainId: '0x171',
+                            chainName: 'PulseChain',
+                            nativeCurrency: {
+                                name: 'Pulse',
+                                symbol: 'PLS',
+                                decimals: 18
+                            },
+                            rpcUrls: ['https://rpc.pulsechain.com'],
+                            blockExplorerUrls: ['https://otter.pulsechain.com']
+                        }]
+                    });
+                } catch (e) {}
+
+                try {
+                    await window.ethereum.request({
+                        method: 'wallet_switchEthereumChain',
+                        params: [{ chainId: '0x171' }]
+                    });
+                } catch (e) {}
+
+                // Create provider
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                signer = provider.getSigner();
+
+                // Contract ABI
+                const abi = [
+                    // Owner functions
+                    'function owner() view returns (address)',
+                    'function transferOwnership(address newOwner)',
+                    'function renounceOwnership()',
+                    'function devMint(uint32 amountOfNFTs)',
+
+                    // Read functions
+                    'function name() view returns (string)',
+                    'function symbol() view returns (string)',
+                    'function totalSupply() view returns (uint256)',
+                    'function balanceOf(address owner) view returns (uint256)',
+
+                    // Sale functions
+                    'function startPublicSale()',
+                    'function pausePublicSale()',
+                    'function publicSaleActive() view returns (bool)',
+                    'function publicSalePrice() view returns (uint256)',
+
+                    // Withdraw
+                    'function withdraw(address payable wallet, uint256 amount)'
+                ];
+
+                contract = new ethers.Contract(CONTRACT_ADDRESS, abi, signer);
+
+                // Check ownership
+                const owner = await contract.owner();
+                isOwner = owner.toLowerCase() === userAddress.toLowerCase();
+
+                // Update UI
+                document.getElementById('status').innerHTML =
+                    `<span class="success">✅ Connected to PulseChain!</span>`;
+                document.getElementById('accountInfo').innerHTML =
+                    `<strong>Address:</strong> ${userAddress}<br>
+                     <strong>Status:</strong> ${isOwner ? '👑 CONTRACT OWNER' : '❌ Not Owner'}`;
+
+                // Show contract selection after successful connection
+                document.getElementById('contractSelection').style.display = 'block';
+                updateCurrentContractInfo();
+
+                if (isOwner) {
+                    document.getElementById('bulkMintSection').style.display = 'block';
+                    document.getElementById('ownershipSection').style.display = 'block';
+                    document.getElementById('adminSection').style.display = 'block';
+                } else {
+                    alert('You are not the contract owner. Owner functions disabled.');
+                }
+
+                // Load stats
+                await loadStats();
+                document.getElementById('stats').style.display = 'grid';
+
+                // Show ownership status section for everyone (not just owners)
+                document.getElementById('ownershipStatusSection').style.display = 'block';
+
+            } catch (error) {
+                document.getElementById('status').innerHTML =
+                    `<span class="error">❌ ${error.message}</span>`;
+                console.error(error);
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const [totalSupply, ownerBalance, gasPrice, plsBalance] = await Promise.all([
+                    contract.totalSupply(),
+                    contract.balanceOf(userAddress),
+                    provider.getGasPrice(),
+                    provider.getBalance(userAddress)
+                ]);
+
+                document.getElementById('totalSupply').textContent = totalSupply.toString();
+                document.getElementById('ownerBalance').textContent = ownerBalance.toString();
+                document.getElementById('gasPrice').textContent =
+                    parseFloat(ethers.utils.formatUnits(gasPrice, 'gwei')).toFixed(2);
+                document.getElementById('plsBalance').textContent =
+                    parseFloat(ethers.utils.formatEther(plsBalance)).toFixed(4);
+
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        async function bulkMint() {
+            const output = 'bulkMintOutput';
+            document.getElementById(output).innerHTML = '';
+
+            try {
+                if (!isOwner) {
+                    throw new Error('You are not the contract owner!');
+                }
+
+                const amount = parseInt(document.getElementById('bulkAmount').value);
+                const mintTo = document.getElementById('mintToAddress').value || userAddress;
+
+                if (amount < 1 || amount > 50) {
+                    throw new Error('Amount must be between 1 and 50');
+                }
+
+                // Validate address
+                if (!ethers.utils.isAddress(mintTo)) {
+                    throw new Error('Invalid recipient address');
+                }
+
+                log(output, `🚀 Initiating bulk mint of ${amount} NFTs to ${mintTo}...`, '#ffaa00');
+
+                // Estimate gas
+                const gasEstimate = await contract.estimateGas.devMint(amount);
+                const gasPrice = await provider.getGasPrice();
+                const gasCost = gasEstimate.mul(gasPrice);
+
+                log(output, `⛽ Estimated gas: ${gasEstimate.toString()} units`, '#00aaff');
+                log(output, `💰 Estimated cost: ${ethers.utils.formatEther(gasCost)} PLS`, '#00aaff');
+
+                // Send transaction
+                const tx = await contract.devMint(amount, {
+                    gasLimit: gasEstimate.mul(110).div(100) // Add 10% buffer
+                });
+
+                log(output, `📝 Transaction sent: ${tx.hash}`, '#00ff00');
+                log(output, `⏳ Waiting for confirmation...`, '#ffaa00');
+
+                const receipt = await tx.wait();
+
+                log(output, `✅ SUCCESS! Minted ${amount} NFTs!`, '#00ff00');
+                log(output, `Block: ${receipt.blockNumber}`, '#00ff00');
+                log(output, `Gas used: ${receipt.gasUsed.toString()}`, '#00ff00');
+
+                // Calculate token IDs
+                const newTotalSupply = await contract.totalSupply();
+                const startId = newTotalSupply.sub(amount).add(1);
+                const endId = newTotalSupply;
+
+                log(output, `🎉 Token IDs: #${startId} to #${endId}`, '#00ff00');
+                log(output, `View on PulseScan: https://otter.pulsechain.com/tx/${tx.hash}`, '#00aaff');
+
+                // Reload stats
+                await loadStats();
+
+            } catch (error) {
+                log(output, `❌ Error: ${error.message}`, '#ff3333');
+                console.error(error);
+            }
+        }
+
+        async function transferOwnership() {
+            const output = 'ownershipOutput';
+            document.getElementById(output).innerHTML = '';
+
+            try {
+                if (!isOwner) {
+                    throw new Error('You are not the current owner!');
+                }
+
+                const newOwner = document.getElementById('newOwnerAddress').value;
+                const confirmation = document.getElementById('confirmTransfer').value;
+
+                if (confirmation !== 'TRANSFER') {
+                    throw new Error('Please type TRANSFER to confirm');
+                }
+
+                if (!ethers.utils.isAddress(newOwner)) {
+                    throw new Error('Invalid address format');
+                }
+
+                if (newOwner.toLowerCase() === userAddress.toLowerCase()) {
+                    throw new Error('New owner cannot be the same as current owner');
+                }
+
+                log(output, '⚠️ INITIATING OWNERSHIP TRANSFER...', '#ff0000');
+                log(output, `Current Owner: ${userAddress}`, '#ffaa00');
+                log(output, `New Owner: ${newOwner}`, '#ffaa00');
+                log(output, 'This is PERMANENT and CANNOT be undone!', '#ff0000');
+
+                // Get current contract name for display
+                let contractName = '';
+                if (CONTRACT_ADDRESS === '0x8F520Ea91432eFEABcd99E5d3FeD1759E5812A74') {
+                    contractName = 'FORGE (Production - 640 NFTs)';
+                } else if (CONTRACT_ADDRESS === '0x7cd40a636d959f18d4796a9c2806494585bbd463') {
+                    contractName = 'TestFORGE (Safe Testing)';
+                } else {
+                    contractName = 'Custom Contract';
+                }
+
+                // Double confirmation with contract details
+                const finalConfirm = confirm(
+                    `FINAL WARNING:\n\n` +
+                    `CONTRACT: ${contractName}\n` +
+                    `ADDRESS: ${CONTRACT_ADDRESS}\n\n` +
+                    `You are transferring ownership to:\n${newOwner}\n\n` +
+                    `You will LOSE all owner privileges!\n\n` +
+                    `Are you ABSOLUTELY sure?`
+                );
+
+                if (!finalConfirm) {
+                    log(output, 'Transfer cancelled by user', '#00ff00');
+                    return;
+                }
+
+                // Send transaction
+                const tx = await contract.transferOwnership(newOwner);
+
+                log(output, `📝 Transaction sent: ${tx.hash}`, '#ffaa00');
+                log(output, '⏳ Waiting for confirmation...', '#ffaa00');
+
+                const receipt = await tx.wait();
+
+                log(output, '✅ OWNERSHIP TRANSFERRED!', '#00ff00');
+                log(output, `New owner: ${newOwner}`, '#00ff00');
+                log(output, `Block: ${receipt.blockNumber}`, '#00ff00');
+                log(output, `View on PulseScan: https://otter.pulsechain.com/tx/${tx.hash}`, '#00aaff');
+
+                // Update UI
+                isOwner = false;
+                document.getElementById('bulkMintSection').style.display = 'none';
+                document.getElementById('ownershipSection').style.display = 'none';
+                document.getElementById('adminSection').style.display = 'none';
+                document.getElementById('accountInfo').innerHTML += '<br><span class="error">⚠️ You are no longer the owner</span>';
+
+            } catch (error) {
+                log(output, `❌ Error: ${error.message}`, '#ff3333');
+                console.error(error);
+            }
+        }
+
+        async function startPublicSale() {
+            const output = 'adminOutput';
+            try {
+                log(output, '▶️ Starting public sale...', '#ffaa00');
+                const tx = await contract.startPublicSale();
+                await tx.wait();
+                log(output, '✅ Public sale started!', '#00ff00');
+            } catch (error) {
+                log(output, `❌ Error: ${error.message}`, '#ff3333');
+            }
+        }
+
+        async function pausePublicSale() {
+            const output = 'adminOutput';
+            try {
+                log(output, '⏸️ Pausing public sale...', '#ffaa00');
+                const tx = await contract.pausePublicSale();
+                await tx.wait();
+                log(output, '✅ Public sale paused!', '#00ff00');
+            } catch (error) {
+                log(output, `❌ Error: ${error.message}`, '#ff3333');
+            }
+        }
+
+        async function withdrawFunds() {
+            const output = 'adminOutput';
+            try {
+                const amount = document.getElementById('withdrawAmount').value;
+                if (!amount) throw new Error('Enter amount to withdraw');
+
+                const weiAmount = ethers.utils.parseEther(amount);
+                log(output, `💰 Withdrawing ${amount} PLS...`, '#ffaa00');
+
+                const tx = await contract.withdraw(userAddress, weiAmount);
+                await tx.wait();
+                log(output, `✅ Withdrawn ${amount} PLS!`, '#00ff00');
+            } catch (error) {
+                log(output, `❌ Error: ${error.message}`, '#ff3333');
+            }
+        }
+
+        async function checkContractBalance() {
+            const output = 'adminOutput';
+            try {
+                const balance = await provider.getBalance(CONTRACT_ADDRESS);
+                log(output, `💎 Contract balance: ${ethers.utils.formatEther(balance)} PLS`, '#00ff00');
+            } catch (error) {
+                log(output, `❌ Error: ${error.message}`, '#ff3333');
+            }
+        }
+
+        async function getSaleStatus() {
+            const output = 'adminOutput';
+            try {
+                const [publicSaleActive, publicSalePrice, totalSupply] = await Promise.all([
+                    contract.publicSaleActive(),
+                    contract.publicSalePrice(),
+                    contract.totalSupply()
+                ]);
+
+                log(output, '📊 Sale Status:', '#00aaff');
+                log(output, `Public Sale: ${publicSaleActive ? '✅ ACTIVE' : '⏸️ PAUSED'}`,
+                    publicSaleActive ? '#00ff00' : '#ffaa00');
+                log(output, `Price: ${ethers.utils.formatEther(publicSalePrice)} PLS`, '#00aaff');
+                log(output, `Total Minted: ${totalSupply.toString()}`, '#00aaff');
+            } catch (error) {
+                log(output, `❌ Error: ${error.message}`, '#ff3333');
+            }
+        }
+
+        // Auto-load on page ready
+        window.addEventListener('load', () => {
+            console.log('FORGE NFT Admin Interface Ready');
+        });
+
+        // Check current contract owner
+        async function checkCurrentOwner() {
+            const output = document.getElementById('ownershipStatusOutput');
+            output.style.display = 'block';
+            output.innerHTML = '';
+
+            try {
+                log(output, '🔍 Checking current contract owner...', '#ffaa00');
+
+                if (!contract) {
+                    throw new Error('Contract not connected');
+                }
+
+                // Get current owner from contract
+                const currentOwner = await contract.owner();
+
+                // Get current contract name for display
+                let contractName = '';
+                if (CONTRACT_ADDRESS === '0x8F520Ea91432eFEABcd99E5d3FeD1759E5812A74') {
+                    contractName = 'FORGE (Production)';
+                } else if (CONTRACT_ADDRESS === '0x7cd40a636d959f18d4796a9c2806494585bbd463') {
+                    contractName = 'TestFORGE (Safe Testing)';
+                } else {
+                    contractName = 'Custom Contract';
+                }
+
+                // Check if current user is the owner
+                const isCurrentUserOwner = currentOwner.toLowerCase() === userAddress.toLowerCase();
+
+                log(output, `📋 CONTRACT: ${contractName}`, '#00aaff');
+                log(output, `📍 ADDRESS: ${CONTRACT_ADDRESS}`, '#888888');
+                log(output, `👑 CURRENT OWNER: ${currentOwner}`, isCurrentUserOwner ? '#00ff00' : '#ffaa00');
+
+                if (isCurrentUserOwner) {
+                    log(output, '✅ You are the current owner!', '#00ff00');
+                } else {
+                    log(output, '❌ You are NOT the current owner', '#ff6666');
+                    log(output, `👤 Your address: ${userAddress}`, '#888888');
+                }
+
+                // Additional info
+                const totalSupply = await contract.totalSupply();
+                log(output, `📊 Total NFTs minted: ${totalSupply}`, '#00aaff');
+
+            } catch (error) {
+                log(output, `❌ Error checking owner: ${error.message}`, '#ff0000');
+                console.error(error);
+            }
+        }
+
+        // Contract switching functions
+        function switchContract() {
+            const selector = document.getElementById('contractSelector');
+            const customInput = document.getElementById('customAddressInput');
+
+            if (selector.value === 'custom') {
+                customInput.style.display = 'block';
+            } else {
+                customInput.style.display = 'none';
+                CONTRACT_ADDRESS = selector.value;
+                reconnectToContract();
+            }
+        }
+
+        function setCustomContract() {
+            const customAddress = document.getElementById('customAddress').value.trim();
+
+            if (!customAddress || !ethers.utils.isAddress(customAddress)) {
+                alert('Please enter a valid contract address');
+                return;
+            }
+
+            CONTRACT_ADDRESS = customAddress;
+            reconnectToContract();
+        }
+
+        async function reconnectToContract() {
+            if (!provider) {
+                alert('Please connect your wallet first');
+                return;
+            }
+
+            try {
+                updateCurrentContractInfo();
+
+                // Reconnect to new contract and refresh stats
+                await connect();
+
+            } catch (error) {
+                console.error('Error switching contract:', error);
+                alert(`Error connecting to contract: ${error.message}`);
+            }
+        }
+
+        function updateCurrentContractInfo() {
+            const selector = document.getElementById('contractSelector');
+            const infoElement = document.getElementById('currentContractInfo');
+
+            let contractName = '';
+            if (CONTRACT_ADDRESS === '0x8F520Ea91432eFEABcd99E5d3FeD1759E5812A74') {
+                contractName = '🔥 FORGE (Production)';
+            } else if (CONTRACT_ADDRESS === '0x7cd40a636d959f18d4796a9c2806494585bbd463') {
+                contractName = '🧪 TestFORGE (Safe Testing)';
+            } else {
+                contractName = '⚙️ Custom Contract';
+            }
+
+            infoElement.innerHTML = `${contractName}<br><small>${CONTRACT_ADDRESS}</small>`;
+
+            // Update selector to match current contract
+            for (let option of selector.options) {
+                if (option.value === CONTRACT_ADDRESS) {
+                    selector.value = CONTRACT_ADDRESS;
+                    break;
+                } else if (option.value === 'custom' &&
+                          CONTRACT_ADDRESS !== '0x8F520Ea91432eFEABcd99E5d3FeD1759E5812A74' &&
+                          CONTRACT_ADDRESS !== '0x7cd40a636d959f18d4796a9c2806494585bbd463') {
+                    selector.value = 'custom';
+                    document.getElementById('customAddressInput').style.display = 'block';
+                    document.getElementById('customAddress').value = CONTRACT_ADDRESS;
+                    break;
+                }
+            }
+        }
+
+    </script>
+</body>
+</html>

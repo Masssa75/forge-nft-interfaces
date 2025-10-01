@@ -1,0 +1,13 @@
+{
+  "name": "forge-nft-interfaces",
+  "version": "1.0.0",
+  "description": "FORGE NFT Admin Interface and Portfolio Viewer",
+  "main": "index.html",
+  "scripts": {
+    "build": "echo 'No build required - static HTML'",
+    "start": "echo 'Deployed to Netlify'"
+  },
+  "keywords": ["nft", "forge", "pulsechain", "admin", "portfolio"],
+  "author": "FORGE NFT Team",
+  "license": "MIT"
+}
